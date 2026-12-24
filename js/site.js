@@ -16,7 +16,10 @@
 
   function measure() { step = frames[0].offsetWidth + 14; draw(); }
   function draw() {
-    frames.forEach(function (f, i) { f.style.transform = 'translateX(' + ((i - pos) * step * dir).toFixed(1) + 'px)'; });
+    frames.forEach(function (f, i) {
+      f.style.transform = 'translateX(' + ((i - pos) * step * dir).toFixed(1) + 'px)';
+      f.style.willChange = Math.abs(i - pos) < 2 ? 'transform' : 'auto'; // phones have little memory: only the scenes in sight stay ready
+    });
     var now = Math.max(0, Math.min(n - 1, Math.round(pos)));
     if (now !== active && !wind) {
       if (frames[active]) { frames[active].classList.remove('on'); clips[active].removeAttribute('aria-current'); tab(active, -1); }
@@ -93,6 +96,11 @@
   addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
   // The opened view shows the middle scene large, in its usual layout, and follows the strip from scene to scene.
   // Any picture in it can be opened alone (one: its number, -1 when the whole scene is showing).
+  // the strip shows light copies; an enlarged picture changes to its original once that has arrived
+  function full(img) {
+    var o = new Image(); if (!img.dataset.full) return;
+    o.onload = function () { img.src = o.src; }; o.src = img.dataset.full;
+  }
   function enlarge() {
     var a = frames[active].querySelector('article').cloneNode(true);
     var lost = stage.contains(document.activeElement);
@@ -100,6 +108,7 @@
     openable(a).forEach(function (p) {
       p.tabIndex = 0; p.setAttribute('role', 'button'); p.setAttribute('aria-label', p.firstElementChild.alt);
     });
+    a.querySelectorAll('img').forEach(full);
     stage.replaceChildren(a); stage.scrollTop = 0; one = -1; controls();
     viewer.setAttribute('aria-label', a.querySelector('h2').textContent);
     if (lost) vplay.focus();
@@ -111,7 +120,7 @@
   }
   function pictures() { return openable(frames[active]).map(function (p) { return p.firstElementChild; }); }
   function alone(i) {
-    var all = pictures(), c, box = document.createElement('div'), row, lost = stage.contains(document.activeElement); one = (i + all.length) % all.length; c = all[one].cloneNode();
+    var all = pictures(), c, box = document.createElement('div'), row, lost = stage.contains(document.activeElement); one = (i + all.length) % all.length; c = all[one].cloneNode(); full(c);
     c.className = 'one' + (all[one].parentNode.classList.contains('art') ? '' : ' p');
     c.style.setProperty('--r', c.getAttribute('width') / c.getAttribute('height'));
     box.className = 'solo'; box.append(c);
