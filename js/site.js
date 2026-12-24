@@ -152,7 +152,10 @@
     $('ask-name').textContent = p.dataset.name; $('ask-q').textContent = p.dataset.q; $('ask-go').href = p.dataset.href; ask.showModal();
     return true;
   }
-  $('ask-go').addEventListener('click', function () { setTimeout(function () { ask.close(); }); });
+  // a work opens in this same window, so the Back button returns here, to the scene it was opened from
+  function keep() { try { sessionStorage.setItem('scene', active); } catch (e) {} }
+  function kept() { try { var s = sessionStorage.getItem('scene'); sessionStorage.removeItem('scene'); return s === null ? 0 : Math.min(n - 1, +s || 0); } catch (e) { return 0; } }
+  $('ask-go').addEventListener('click', function () { keep(); setTimeout(function () { ask.close(); }); });
   $('ask-stay').addEventListener('click', function () { ask.close(); });
   ask.addEventListener('click', function (e) { if (e.target === ask) ask.close(); });
   function press(e) {
@@ -228,11 +231,11 @@
     fetch(location.pathname, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
       var now = (t.match(/<html[^>]* data-v="(\w+)"/) || [])[1];
       if (!now || now === mine || viewer.open || ask.open || sessionStorage.getItem('fresh') === now) return;
-      sessionStorage.setItem('fresh', now); location.reload();
+      sessionStorage.setItem('fresh', now); keep(); location.reload();
     }).catch(function () {});
   }
   fresh();
-  addEventListener('pageshow', function (e) { if (e.persisted) fresh(); });
+  addEventListener('pageshow', function (e) { if (e.persisted) { kept(); if (ask.open) ask.close(); held = 0; fresh(); } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) fresh(); });
-  measure(); setPlaying(!calm); requestAnimationFrame(tick);
+  pos = kept(); measure(); setPlaying(!calm); requestAnimationFrame(tick);
 })();
