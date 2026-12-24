@@ -9,7 +9,7 @@
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // pos: scene in the middle of the strip; held: how much of its reading time has passed (0 to 1)
   var pos = 0, held = 0, target = null, auto = false, playing = false, visible = true;
-  var viewer = $('viewer'), stage = $('v-scene'), vplay = $('v-play'), one = -1, dragged = false, ask = $('ask');
+  var viewer = $('viewer'), stage = $('v-scene'), vplay = $('v-play'), one = -1, dragged = false, ask = $('ask'), tv = $('tv');
   var rate = 7, mouse = false, active = -1, step = 1, drag = null, last = 0;
   var mod = function (v) { return ((v % n) + n) % n; };
   var wind = null, WIND = 1.8; // running the whole strip back to its beginning (or on to its end): where from, and seconds so far
@@ -57,7 +57,7 @@
       } else if (calm || Math.abs(d) < .002) { pos = target; target = null; held = 0; }
       else { pos += d * Math.min(1, dt * rate); if (auto) held = Math.max(0, target - pos); }
       draw();
-    } else if (!drag && playing && !ask.open && (viewer.open ? one < 0 : visible)) {
+    } else if (!drag && playing && !ask.open && !tv.open && (viewer.open ? one < 0 : visible)) {
       held += dt / frames[active].dataset.hold;
       if (held >= 1) { held = 1; go(active + 1, true); }
       draw();
@@ -146,9 +146,24 @@
   function back() { var i = one; enlarge(); held = 0; openable(stage)[i].focus({ preventScroll: true }); }
   function turn(k) { if (one > -1) alone(one + k); else stepBy(k); }
   function open() { held = 0; viewer.showModal(); enlarge(); vplay.focus(); }
+  // a reel plays in a small window over the site; its button, Escape and the phone's Back button all close it
+  function watch(p) {
+    var f = document.createElement('iframe');
+    f.src = 'https://www.' + p.dataset.embed; f.title = p.dataset.name; f.allow = 'autoplay; encrypted-media; fullscreen'; f.allowFullscreen = true;
+    $('tv-box').replaceChildren(f); tv.setAttribute('aria-label', p.dataset.name);
+    history.pushState({ tv: 1 }, ''); tv.showModal();
+  }
+  tv.addEventListener('close', function () {
+    $('tv-box').replaceChildren(); held = 0; // the film goes away with its sound
+    if (history.state && history.state.tv) history.back();
+  });
+  addEventListener('popstate', function () { if (tv.open) tv.close(); });
+  $('tv-close').addEventListener('click', function () { tv.close(); });
+  tv.addEventListener('click', function (e) { if (e.target === tv) tv.close(); });
   // a picture of a programme, an ad or a reel, and the button under a text, ask before leaving for their page
   function asked(e) {
     var p = e.target.closest('[data-href]'); if (!p) return false;
+    if (p.dataset.embed) { watch(p); return true; }
     $('ask-name').textContent = p.dataset.name; $('ask-q').textContent = p.dataset.q; $('ask-go').href = p.dataset.href; ask.showModal();
     return true;
   }
@@ -200,7 +215,7 @@
   reel.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.closest('.frame.on') && !e.target.closest('.see')) { e.preventDefault(); open(); } });
   // the keyboard's arrows turn the strip while it is on screen (the opened view has its own)
   addEventListener('keydown', function (e) {
-    if (viewer.open || ask.open || !visible || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (viewer.open || ask.open || tv.open || !visible || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault(); stepBy(e.key === 'ArrowRight' ? dir : -dir);
   });
@@ -209,7 +224,7 @@
   addEventListener('pointerdown', function () { mouse = true; }, true);
   addEventListener('keydown', function (e) { if (e.key === 'Tab') mouse = false; }, true);
   function space(e) {
-    if (e.key !== ' ' || e.defaultPrevented || ask.open || one > -1 || !(viewer.open || visible) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key !== ' ' || e.defaultPrevented || ask.open || tv.open || one > -1 || !(viewer.open || visible) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (!mouse && e.target.closest && e.target.closest('button, a, [role=button]')) return;
     e.preventDefault();
     if (e.type === 'keydown' && !e.repeat) setPlaying(!playing);
@@ -230,7 +245,7 @@
     var mine = document.documentElement.dataset.v;
     fetch(location.pathname, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
       var now = (t.match(/<html[^>]* data-v="(\w+)"/) || [])[1];
-      if (!now || now === mine || viewer.open || ask.open || sessionStorage.getItem('fresh') === now) return;
+      if (!now || now === mine || viewer.open || ask.open || tv.open || sessionStorage.getItem('fresh') === now) return;
       sessionStorage.setItem('fresh', now); keep(); location.reload();
     }).catch(function () {});
   }

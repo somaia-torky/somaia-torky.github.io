@@ -59,6 +59,10 @@ p{margin:0}button{font:inherit;color:inherit;cursor:pointer}
 .on .shot[data-href]:after,#v-scene .shot[data-href]:after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E")}.on .shot[data-href],#v-scene .shot[data-href]{cursor:pointer}
 #ask{border:0;border-radius:16px;padding:28px 32px;background:var(--cream);color:var(--ink);text-align:center;width:min(420px,calc(100vw - 32px))}#ask::backdrop{background:#2b1220b3}#ask h2{font-size:30px}#ask p{margin:6px 0 20px}#ask div{display:flex;justify-content:center;gap:10px}
 .dense .text{display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center}.dense .story{grid-column:1/-1}
+/* a reel playing over the site: as wide as the screen's height lets its picture be */
+#tv{--v:min(420px,calc(100vw - 24px),calc((100dvh - 190px)/1.25));border:0;border-radius:16px;padding:10px;background:var(--deep);text-align:center;overflow:hidden}#tv::backdrop{background:#2b1220e0}#tv iframe{display:block;border:0;border-radius:10px;background:#fff;width:calc(var(--v) - 20px);height:calc(var(--v)*1.25 + 74px)}#tv .ghost{margin-top:10px;color:#fff;border-color:#ffffff80}#tv .ghost:hover{border-color:#fff;background:#ffffff1f}
+/* pressing quickly several times does not enlarge the page on phones; two fingers still do */
+html,body,button,a,dialog,.deck,.clips{touch-action:manipulation}.deck{user-select:none;-webkit-user-select:none}
 @media(max-width:760px){.frame.on .dense .shot:not(.art):after,#v-scene .dense .shot:not(.art):after{width:14px;height:14px;background-size:10px;bottom:8px;inset-inline-end:8px;box-shadow:0 0 0 1.5px #fff}}
 .solo{display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;gap:12px;padding:14px;min-height:0}
 #v-scene .many .one{width:min(calc((100dvh - 270px)*var(--r)),calc(100vw - 76px))}#v-scene .many .one{cursor:pointer}
