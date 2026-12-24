@@ -10,7 +10,7 @@
   // pos: scene in the middle of the strip; held: how much of its reading time has passed (0 to 1)
   var pos = 0, held = 0, target = null, auto = false, playing = false, visible = true;
   var viewer = $('viewer'), stage = $('v-scene'), vplay = $('v-play'), one = -1, dragged = false, ask = $('ask');
-  var active = -1, step = 1, drag = null, last = 0;
+  var rate = 7, mouse = false, active = -1, step = 1, drag = null, last = 0;
   var mod = function (v) { return ((v % n) + n) % n; };
   var wind = null, WIND = 1.8; // running the whole strip back to its beginning (or on to its end): where from, and seconds so far
 
@@ -33,9 +33,9 @@
     label.textContent = vplay.querySelector('.lbl').textContent = on ? play.dataset.pause : play.dataset.play;
   }
   function winding(w) { wind = w; reel.classList.toggle('wind', !!w); }
-  function go(i, byItself) {
-    auto = !!byItself; if (!auto) held = 0; target = mod(i); winding(null);
-    if (calm || Math.abs(target - pos) <= n / 2) return;
+  function go(i, byItself, direct) { // direct: a scene chosen on the timeline is reached at once, however far
+    auto = !!byItself; rate = direct ? 18 : 7; if (!auto) held = 0; target = mod(i); winding(null);
+    if (calm || direct || Math.abs(target - pos) <= n / 2) return;
     if (!viewer.open) { winding({ from: pos, held: held, t: 0 }); return; }
     // the opened view has no strip to run: the scene itself comes in from the other side
     var side = (target < pos ? -1 : 1) * dir;
@@ -52,7 +52,7 @@
         pos = wind.from + (target - wind.from) * k; held = wind.held * (1 - k);
         if (w === 1) { pos = target; target = null; held = 0; winding(null); }
       } else if (calm || Math.abs(d) < .002) { pos = target; target = null; held = 0; }
-      else { pos += d * Math.min(1, dt * 7); if (auto) held = Math.max(0, target - pos); }
+      else { pos += d * Math.min(1, dt * rate); if (auto) held = Math.max(0, target - pos); }
       draw();
     } else if (!drag && playing && !ask.open && (viewer.open ? one < 0 : visible)) {
       held += dt / frames[active].dataset.hold;
@@ -66,7 +66,7 @@
   play.addEventListener('click', function () { setPlaying(!playing); });
   $('next').addEventListener('click', function () { stepBy(1); });
   $('prev').addEventListener('click', function () { stepBy(-1); });
-  clips.forEach(function (c, i) { c.addEventListener('click', function () { go(i); }); });
+  clips.forEach(function (c, i) { c.addEventListener('click', function () { go(i, false, true); }); });
 
   reel.addEventListener('pointerdown', function (e) {
     dragged = false;
@@ -166,7 +166,7 @@
   stage.addEventListener('click', function (e) { if (!swiped) press(e); });
   viewer.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); turn(e.key === 'ArrowRight' ? dir : -dir); }
-    else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.shot')) { e.preventDefault(); press(e); }
+    else if ((e.key === 'Enter' || e.key === ' ' && !mouse) && e.target.closest('.shot')) { e.preventDefault(); press(e); }
   });
   viewer.addEventListener('cancel', function (e) { if (one > -1) { e.preventDefault(); back(); } }); // Escape leaves the picture first
   viewer.addEventListener('close', function () { one = -1; held = 0; stage.replaceChildren(); });
@@ -192,6 +192,17 @@
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault(); stepBy(e.key === 'ArrowRight' ? dir : -dir);
   });
+  // the space bar pauses the film and starts it again, also right after a click on a button;
+  // someone moving with the Tab key still presses the chosen button with it
+  addEventListener('pointerdown', function () { mouse = true; }, true);
+  addEventListener('keydown', function (e) { if (e.key === 'Tab') mouse = false; }, true);
+  function space(e) {
+    if (e.key !== ' ' || e.defaultPrevented || ask.open || one > -1 || !(viewer.open || visible) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!mouse && e.target.closest && e.target.closest('button, a, [role=button]')) return;
+    e.preventDefault();
+    if (e.type === 'keydown' && !e.repeat) setPlaying(!playing);
+  }
+  addEventListener('keydown', space); addEventListener('keyup', space);
   reel.addEventListener('dragstart', function (e) { e.preventDefault(); });
   var wheeled = 0;
   reel.addEventListener('wheel', function (e) {
